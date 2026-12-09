@@ -1,0 +1,24 @@
+# Go
+shorts-clipper
+shorts-clipper.exe
+*.exe
+*.test
+*.out
+
+# Output and test files
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.mp3
+*.wav
+*.m4a
+out/
+output/
+test-output/
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
