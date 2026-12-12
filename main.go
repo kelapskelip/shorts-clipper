@@ -230,8 +230,10 @@ func buildFilter(mode string, width, height int, fps float64, title string) (str
 	}
 
 	// The title goes through a file rather than the filter string,
-	// so apostrophes, colons, and percent signs in it need no
-	// escaping and cannot break the graph.
+	// so apostrophes and colons in it need no escaping and cannot
+	// break the graph. Percent signs still need expansion=none
+	// below: without it drawtext treats "%" as the start of a
+	// %{...} expansion and silently drops the whole title.
 	tmp, err := os.CreateTemp("", "shorts-clipper-title-*.txt")
 	if err != nil {
 		return "", cleanup, err
@@ -244,17 +246,52 @@ func buildFilter(mode string, width, height int, fps float64, title string) (str
 	}
 	tmp.Close()
 
-	fontSize := width / 18
-	if fontSize < 24 {
-		fontSize = 24
-	}
+	fontSize := fitTitleFontSize(width, title)
 	graph += fmt.Sprintf(
-		";[vfps]drawtext=fontfile='%s':textfile='%s':fontsize=%d:"+
+		";[vfps]drawtext=fontfile='%s':textfile='%s':expansion=none:fontsize=%d:"+
 			"fontcolor=white:x=(w-text_w)/2:y=h*0.08:"+
 			"box=1:boxcolor=black@0.45:boxborderw=%d:"+
 			"shadowcolor=black@0.6:shadowx=2:shadowy=2,format=yuv420p[v]",
 		escapeFilterPath(font), escapeFilterPath(tmp.Name()), fontSize, fontSize/3)
 	return graph, cleanup, nil
+}
+
+// fitTitleFontSize picks the title size: width/18 for a short
+// title, shrunk for a long one so the whole line fits inside the
+// frame with its box. A fixed size clipped long titles at both
+// edges. The width estimate is deliberately generous for a bold
+// sans (wide capitals cost more than narrow ones), because a
+// title a touch smaller than it could be beats one cut off.
+func fitTitleFontSize(width int, title string) int {
+	fontSize := width / 18
+	// Leave room for the box border and a margin at each edge.
+	maxTextWidth := float64(width) * 0.82
+	ems := 0.0
+	for _, r := range title {
+		switch {
+		case r == ' ':
+			ems += 0.32
+		case strings.ContainsRune("ILJilj.,'!|:;", r):
+			ems += 0.35
+		case r == 'M' || r == 'W' || r == 'm' || r == 'w':
+			ems += 0.95
+		case r >= '0' && r <= '9':
+			ems += 0.62
+		case r >= 'A' && r <= 'Z':
+			ems += 0.70
+		default:
+			ems += 0.58
+		}
+	}
+	if ems > 0 {
+		if fit := int(maxTextWidth / ems); fit < fontSize {
+			fontSize = fit
+		}
+	}
+	if fontSize < 18 {
+		fontSize = 18
+	}
+	return fontSize
 }
 
 // findFont looks for a bold sans font in the places each operating
