@@ -45,7 +45,7 @@ Smaller output is allowed as long as it stays 9:16 with even dimensions: `--widt
 
 The text is set in a bold sans font from the operating system — DejaVu Sans Bold or Liberation Sans Bold on Linux, Arial Bold on Windows and macOS. If none of those is present, the clip is still rendered, without the title, and a warning explains why. A missing font should not cost you the clip.
 
-Keep the title short. It is drawn on one line at a size meant to be read on a phone, and a long line will run to the edges of the frame.
+The title is drawn on one line at a size meant to be read on a phone. A long title shrinks to fit inside the frame instead of running off the edges, so short still reads better — but nothing gets cut off.
 
 ## Every flag, in plain terms
 
